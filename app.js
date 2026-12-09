@@ -86,6 +86,7 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
   const inputs = Array.from(document.querySelectorAll('.participant-input'));
   const names = inputs.map(i => i.value.trim()).filter(n => n !== '');
 
+  // Validaciones
   if (!groupName) {
     errorEl.textContent = 'Escribe un nombre para el grupo.';
     errorEl.classList.remove('hidden');
@@ -108,10 +109,10 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
   btnCreate.textContent = 'Sorteando y guardando...';
 
   try {
-    // 1. Guardar grupo en Supabase (tabla "grupos")
+    // 1. Guardar grupo en Supabase
     const { data: groupData, error: groupError } = await db
-      .from('grupos')
-      .insert([{ nombre: groupName, presupuesto: groupBudget || null }])
+      .from('groups')
+      .insert([{ name: groupName, budget: groupBudget || null }])
       .select()
       .single();
 
@@ -120,16 +121,16 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
     // 2. Realizar sorteo aleatorio real
     const pairs = drawSecretSanta(names);
 
-    // 3. Guardar participantes con sus tokens en Supabase (tabla "participantes")
+    // 3. Guardar participantes con sus tokens en Supabase
     const rowsToInsert = pairs.map(p => ({
       group_id: groupData.id,
-      nombre: p.giver,
+      name: p.giver,
       token: p.token,
-      asignado_a_nombre: p.receiver
+      assigned_to_name: p.receiver
     }));
 
     const { error: partError } = await db
-      .from('participantes')
+      .from('participants')
       .insert(rowsToInsert);
 
     if (partError) throw partError;
@@ -139,7 +140,7 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
 
   } catch (err) {
     console.error(err);
-    errorEl.textContent = 'Error al guardar en la base de datos. Revisa políticas RLS o consola (F12).';
+    errorEl.textContent = 'Error al conectar con la base de datos. Revisa la consola (F12).';
     errorEl.classList.remove('hidden');
   } finally {
     btnCreate.disabled = false;
@@ -196,8 +197,8 @@ document.getElementById('btn-new-from-links').addEventListener('click', () => {
 async function loadParticipantView(token) {
   try {
     const { data, error } = await db
-      .from('participantes')
-      .select('id, nombre, asignado_a_nombre, revelado, grupos(nombre, presupuesto)')
+      .from('participants')
+      .select('id, name, assigned_to_name, revealed, groups(name, budget)')
       .eq('token', token)
       .single();
 
@@ -207,14 +208,14 @@ async function loadParticipantView(token) {
       return;
     }
 
-    document.getElementById('reveal-group-name').textContent = data.grupos.nombre;
-    document.getElementById('reveal-greeting').textContent = `¡Hola, ${data.nombre}!`;
-    document.getElementById('reveal-budget').textContent = data.grupos.presupuesto
-      ? `Presupuesto sugerido: ${data.grupos.presupuesto}`
+    document.getElementById('reveal-group-name').textContent = data.groups.name;
+    document.getElementById('reveal-greeting').textContent = `¡Hola, ${data.name}!`;
+    document.getElementById('reveal-budget').textContent = data.groups.budget
+      ? `Presupuesto sugerido: ${data.groups.budget}`
       : '';
-    document.getElementById('target-name').textContent = data.asignado_a_nombre;
+    document.getElementById('target-name').textContent = data.assigned_to_name;
 
-    if (data.revelado) {
+    if (data.revealed) {
       document.getElementById('reveal-box-closed').classList.add('hidden');
       document.getElementById('reveal-box-opened').classList.remove('hidden');
     } else {
@@ -223,8 +224,8 @@ async function loadParticipantView(token) {
         document.getElementById('reveal-box-opened').classList.remove('hidden');
 
         await db
-          .from('participantes')
-          .update({ revelado: true })
+          .from('participants')
+          .update({ revealed: true })
           .eq('id', data.id);
       });
     }
