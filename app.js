@@ -86,7 +86,6 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
   const inputs = Array.from(document.querySelectorAll('.participant-input'));
   const names = inputs.map(i => i.value.trim()).filter(n => n !== '');
 
-  // Validaciones
   if (!groupName) {
     errorEl.textContent = 'Escribe un nombre para el grupo.';
     errorEl.classList.remove('hidden');
@@ -109,10 +108,10 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
   btnCreate.textContent = 'Sorteando y guardando...';
 
   try {
-    // 1. Guardar grupo en Supabase
+    // 1. Guardar grupo en Supabase (tabla "grupos")
     const { data: groupData, error: groupError } = await db
-      .from('groups')
-      .insert([{ name: groupName, budget: groupBudget || null }])
+      .from('grupos')
+      .insert([{ nombre: groupName, presupuesto: groupBudget || null }])
       .select()
       .single();
 
@@ -121,16 +120,16 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
     // 2. Realizar sorteo aleatorio real
     const pairs = drawSecretSanta(names);
 
-    // 3. Guardar participantes con sus tokens en Supabase
+    // 3. Guardar participantes con sus tokens en Supabase (tabla "participantes")
     const rowsToInsert = pairs.map(p => ({
       group_id: groupData.id,
-      name: p.giver,
+      nombre: p.giver,
       token: p.token,
-      assigned_to_name: p.receiver
+      asignado_a_nombre: p.receiver
     }));
 
     const { error: partError } = await db
-      .from('participants')
+      .from('participantes')
       .insert(rowsToInsert);
 
     if (partError) throw partError;
@@ -140,7 +139,7 @@ document.getElementById('btn-create-draw').addEventListener('click', async () =>
 
   } catch (err) {
     console.error(err);
-    errorEl.textContent = 'Error al conectar con la base de datos. Revisa tus credenciales en app.js.';
+    errorEl.textContent = 'Error al guardar en la base de datos. Revisa políticas RLS o consola (F12).';
     errorEl.classList.remove('hidden');
   } finally {
     btnCreate.disabled = false;
@@ -197,8 +196,8 @@ document.getElementById('btn-new-from-links').addEventListener('click', () => {
 async function loadParticipantView(token) {
   try {
     const { data, error } = await db
-      .from('participants')
-      .select('id, name, assigned_to_name, revealed, groups(name, budget)')
+      .from('participantes')
+      .select('id, nombre, asignado_a_nombre, revelado, grupos(nombre, presupuesto)')
       .eq('token', token)
       .single();
 
@@ -208,15 +207,14 @@ async function loadParticipantView(token) {
       return;
     }
 
-    document.getElementById('reveal-group-name').textContent = data.groups.name;
-    document.getElementById('reveal-greeting').textContent = `¡Hola, ${data.name}!`;
-    document.getElementById('reveal-budget').textContent = data.groups.budget
-      ? `Presupuesto sugerido: ${data.groups.budget}`
+    document.getElementById('reveal-group-name').textContent = data.grupos.nombre;
+    document.getElementById('reveal-greeting').textContent = `¡Hola, ${data.nombre}!`;
+    document.getElementById('reveal-budget').textContent = data.grupos.presupuesto
+      ? `Presupuesto sugerido: ${data.grupos.presupuesto}`
       : '';
-    document.getElementById('target-name').textContent = data.assigned_to_name;
+    document.getElementById('target-name').textContent = data.asignado_a_nombre;
 
-    // Si ya lo había abierto antes, lo mostramos directo o permitimos verlo de nuevo
-    if (data.revealed) {
+    if (data.revelado) {
       document.getElementById('reveal-box-closed').classList.add('hidden');
       document.getElementById('reveal-box-opened').classList.remove('hidden');
     } else {
@@ -224,10 +222,9 @@ async function loadParticipantView(token) {
         document.getElementById('reveal-box-closed').classList.add('hidden');
         document.getElementById('reveal-box-opened').classList.remove('hidden');
 
-        // Marcar como visto en la base de datos
         await db
-          .from('participants')
-          .update({ revealed: true })
+          .from('participantes')
+          .update({ revelado: true })
           .eq('id', data.id);
       });
     }
