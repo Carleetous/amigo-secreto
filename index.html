@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amigo Secreto</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Cliente oficial de Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main class="container">
+    <!-- VISTA 1: CREAR SORTEO -->
+    <section id="view-create" class="card hidden">
+      <h1>🎁 Nuevo Amigo Secreto</h1>
+      <p class="subtitle">Crea el grupo, sortea al azar y comparte los enlaces únicos.</p>
+
+      <div class="form-group">
+        <label for="group-name">Nombre del grupo</label>
+        <input type="text" id="group-name" placeholder="Ej. Intercambio Promo 2026" />
+      </div>
+
+      <div class="form-group">
+        <label for="group-budget">Monto / Presupuesto (Opcional)</label>
+        <input type="text" id="group-budget" placeholder="Ej. S/ 50.00" />
+      </div>
+
+      <div class="form-group">
+        <label>Participantes (mínimo 3)</label>
+        <div id="participants-list">
+          <div class="participant-row"><input type="text" class="participant-input" placeholder="Nombre 1" /></div>
+          <div class="participant-row"><input type="text" class="participant-input" placeholder="Nombre 2" /></div>
+          <div class="participant-row"><input type="text" class="participant-input" placeholder="Nombre 3" /></div>
+        </div>
+        <button type="button" id="btn-add-participant" class="btn-secondary">+ Agregar otro participante</button>
+      </div>
+
+      <button type="button" id="btn-create-draw" class="btn-primary">🎲 Realizar Sorteo y Generar Links</button>
+      <p id="create-error" class="error-msg hidden"></p>
+    </section>
+
+    <!-- VISTA 2: ENLACES GENERADOS (PARA EL CREADOR) -->
+    <section id="view-links" class="card hidden">
+      <h1 id="created-group-title">🎉 ¡Sorteo Listo!</h1>
+      <p class="subtitle" id="created-group-budget"></p>
+      <p class="info-box">Envía a cada persona su enlace privado. <strong>¡No abras los enlaces de los demás!</strong></p>
+
+      <div id="links-container" class="links-list"></div>
+
+      <button type="button" id="btn-new-from-links" class="btn-secondary" style="margin-top: 20px;">Crear otro sorteo</button>
+    </section>
+
+    <!-- VISTA 3: REVELAR AMIGO SECRETO (PARA CADA INVITADO) -->
+    <section id="view-reveal" class="card hidden text-center">
+      <span class="badge" id="reveal-group-name">Grupo</span>
+      <h1 id="reveal-greeting">¡Hola!</h1>
+      <p class="subtitle" id="reveal-budget"></p>
+
+      <div id="reveal-box-closed" class="mystery-box">
+        <p>Tu amigo secreto ya fue asignado aleatoriamente.</p>
+        <button type="button" id="btn-reveal" class="btn-primary btn-large">👀 Descubrir mi Amigo Secreto</button>
+      </div>
+
+      <div id="reveal-box-opened" class="result-box hidden">
+        <p class="result-label">Te toca regalarle a:</p>
+        <h2 id="target-name" class="target-highlight">---</h2>
+        <p class="tiny-note">Guarda una captura de pantalla para no olvidarlo.</p>
+      </div>
+    </section>
+
+    <!-- PANTALLA DE CARGA -->
+    <section id="view-loading" class="card text-center">
+      <p>Cargando...</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
